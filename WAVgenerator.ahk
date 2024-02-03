@@ -67,7 +67,7 @@ NumPut(vSamples * vChannels * vBytesPerSample, vData, 54) 		;chunkSize ;'NumSamp
 if (vType = "tri")
 	Gosub SubTri
 else if (vType = "sin")
-	Gosub SubSin
+	F_SubSin()
 return
 
 ;==================================================
@@ -134,34 +134,37 @@ return
 
 ;==================================================
 
-SubSin:
-vAddr 			:= &vData + 58		;beginning of wave data, initial value
-vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
-vFreq 			:= 261.63 		;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
-vBatchDuration		:= 2 			;seconds
-; vDuration 		:= 2000 			;milliseconds
-vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
-; vSamplesPerDuration := Floor((vSamplesPerSec * vDuration) / 1000)
+F_SubSin()
+{
+	global	;assume-global mode of operation
 
-Loop
-{	
-	vSamplesPerWave := Floor(vSamplesPerSec / vFreq)	;or samples per period; e.g. 22 050 [samples/s] / 261.63 [Hz] = 84 [samples]  
-	if (vSamplesPerWave <= 0)
-		break
-	vEndWave := vAddr + vBatchSamples * vBytesPerSample	;[b] 
-	; vEndWave := vAddr + vSamplesPerDuration * vBytesPerSample
+	vAddr 			:= &vData + 58		;beginning of wave data, initial value
+	vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
+	vFreq 			:= 261.63 		;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
+	vBatchDuration		:= 2 			;seconds
+	; vDuration 		:= 2000 			;milliseconds
+	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
+	; vSamplesPerDuration := Floor((vSamplesPerSec * vDuration) / 1000)
+	
 	Loop
-	{
-		if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
-		|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
+	{	
+		vSamplesPerWave := Floor(vSamplesPerSec / vFreq)	;or samples per period; e.g. 22 050 [samples/s] / 261.63 [Hz] = 84 [samples]  
+		if (vSamplesPerWave <= 0)
 			break
-		JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
-		vAddr += vSamplesPerWave * vBytesPerSample
+		vEndWave := vAddr + vBatchSamples * vBytesPerSample	;[b] 
+		; vEndWave := vAddr + vSamplesPerDuration * vBytesPerSample
+		Loop
+		{
+			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
+			|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
+				break
+			JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
+			vAddr += vSamplesPerWave * vBytesPerSample
+		}
+		vFreq += 20
 	}
-	vFreq += 20
+	F_SavePlay()
 }
-F_SavePlay()
-return
 
 ;==================================================
 
