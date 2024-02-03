@@ -37,7 +37,7 @@ if !(vChannels = 1)
 
 ;==================================================
 
-;header is 58 bytes
+;header is 58 bytes long
 ;e.g. FOURCC identifiers: RIFF, 'fmt ', data, fact
 VarSetCapacity(vData, 58 + vSizeData, 0)	;Enlarges a variable's holding capacity; vData is enlarged by 58 bytes (to keep header) and fills it with 0
 
@@ -67,7 +67,7 @@ NumPut(vSamples * vChannels * vBytesPerSample, vData, 54) 		;chunkSize ;'NumSamp
 if (vType = "tri")
 	Gosub SubTri
 else if (vType = "sin")
-	Gosub SubSin
+	F_WaveSin()
 return
 
 ;==================================================
@@ -129,54 +129,54 @@ Loop, Parse, vListNum, % ","
 		vAddr += vSamplesPerWave*vBytesPerSample
 	}
 }
-Gosub SubEnd
+F_Finish()
 return
 
 ;==================================================
 
-SubSin:
-vAddr 			:= &vData + 58		;beginning of wave data, initial value
-vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
-vFreq 			:= 261.63 		;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
-vBatchDuration		:= 2 			;seconds
-; vDuration 		:= 2000 			;milliseconds
-vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
-; vSamplesPerDuration := Floor((vSamplesPerSec * vDuration) / 1000)
-
-Loop
-{	
-	vSamplesPerWave := Floor(vSamplesPerSec / vFreq)	;or samples per period; e.g. 22 050 [samples/s] / 261.63 [Hz] = 84 [samples]  
-	if (vSamplesPerWave <= 0)
-		break
-	vEndWave := vAddr + vBatchSamples * vBytesPerSample	;[b] 
-	; vEndWave := vAddr + vSamplesPerDuration * vBytesPerSample
-	Loop
-	{
-		if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
-		|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
-			break
-		JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
-		vAddr += vSamplesPerWave * vBytesPerSample
-	}
-	vFreq += 20
-}
-Gosub SubEnd
-return
-
-;==================================================
-
-SubEnd:
-if !FileExist(vPath)
+F_WaveSin()
 {
-	oFile := FileOpen(vPath, "w")
-	oFile.RawWrite(vData, 58 + vSizeData)
-	oFile.Close()
+	global	;assume-global mode of operation
 
-	SoundPlay, % vPath
-	; Run, % vPath
-	;MsgBox, % "done"
+	local	vAddr 			:= &vData + 58		;beginning of wave data, initial value
+		,	vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
+		,	vFreq 			:= 261.63 		;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
+		,	vBatchDuration		:= 2 			;seconds
+		,	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
+	
+	Loop
+	{	
+		vSamplesPerWave := Floor(vSamplesPerSec / vFreq)	;or samples per period; e.g. 22 050 [samples/s] / 261.63 [Hz] = 84 [samples]  
+		if (vSamplesPerWave <= 0)
+			break
+		vEndWave := vAddr + vBatchSamples * vBytesPerSample	;[b] 
+		Loop
+		{
+			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
+			|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
+				break
+			JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
+			vAddr += vSamplesPerWave * vBytesPerSample
+		}
+		vFreq += 20
+	}
+	F_Finish()
 }
-return
+
+;==================================================
+
+F_Finish()
+{
+	global	;assume-global mode of operation
+	if !FileExist(vPath)
+	{
+		oFile := FileOpen(vPath, "w")
+		oFile.RawWrite(vData, 58 + vSizeData)
+		oFile.Close()
+	
+		SoundPlay, % vPath
+	}
+}
 
 ;==================================================
 
@@ -187,10 +187,16 @@ return
 ;(write sine wave)
 JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 {
-	global	;assume-global mode of operation
 	local	pi 			:= 3.141592653589793
-	,		OnlySinOld 	:= 0
-	,		OnlySinNew 	:= 0
+		,	OnlySinOld 	:= 0
+		,	OnlySinNew 	:= 0
+		,	vPtrType		:= "" 
+		,	vNum1		:= 0
+		,	vNum2		:= 0
+		,	vAdjustNew	:= 0
+		,	vTempNew		:= 0
+		,	vNumNew		:= 0
+
 
 	if (vBytesPerSample = 1)
 		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
@@ -199,21 +205,12 @@ JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 	else
 		return
 	vAdjustNew 	:= (2 * pi)  / vSamplesPerWave 	;size of single step in [rad]; actually I suppose the formula should be (2 * pi)  / (vSamplesPerWave - 1), but then it doesn't sound anymore like original file, it is more harsh
-	; vAdjustOld 		:= 360 / vSamplesPerWave		;size of single step in [°]
-	vTempNew 		:= 0
-	; vTempOld 		:= 0
+,	vTempNew 		:= 0
 	Loop, % vSamplesPerWave
 	{
-		; OnlySinNew := Sin(vTempNew) + vNum1
-		; OnlySinOld := Sin(vTempOld * 0.01745329252) + vNum1
 		vNumNew 	:= Round((Sin(vTempNew) + vNum1) * vNum2) 
-		; vNumOld := Round((Sin(vTempOld * 0.01745329252) + vNum1) * vNum2) ;pi/180 (approximately 0.01745329252)
-		NumPut(vNumNew, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)
+		NumPut(vNumNew, vAddr, (A_Index - 1) * vBytesPerSample, vPtrType)
 		vTempNew 	+= vAdjustNew
-		; vTempOld 	+= vAdjustOld
-		; NumPut(vNumOld, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)
-		; OutputDebug, %  "OnlySinOld:" . OnlySinOld . "|" . "OnlySinNew:" . OnlySinNew . "`n"
-		; OutputDebug, % "vNumOld:" . vNumOld . "|" . "vNumNew:" . vNumNew . "`n" 
 	}
 }
 
