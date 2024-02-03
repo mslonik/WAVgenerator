@@ -209,7 +209,7 @@ JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 	Loop, % vSamplesPerWave
 	{
 		vNumNew 	:= Round((Sin(vTempNew) + vNum1) * vNum2) 
-		NumPut(vNumNew, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)
+		NumPut(vNumNew, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)	;Do not pass a variable reference if the variable contains the target address; in that case, pass an expression such as MyVar + 0
 		vTempNew 	+= vAdjustNew
 	}
 }
