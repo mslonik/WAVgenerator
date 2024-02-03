@@ -1,4 +1,4 @@
-;create wav by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
+;Create .wav files by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
 ListLines, Off
 
 q:: ;triangular waves
@@ -9,7 +9,7 @@ else if InStr(A_ThisHotkey, "w")
 	vType := "sin"
 
 ;settings:
-vDir := A_Desktop
+vDir := A_WorkingDir
 vPath := vDir . "\" . A_Year . A_MM . A_DD . "_" . A_Hour . A_Min . "_" .  "WAVgenerator" . "_" .  vType . ".wav"
 vQual := "22050,16,1" ;radio quality: PCM 22.050 kHz, 16 Bit, Mono (Sound Recorder default)
 ;vQual := "44100,16,2" ;cd quality: PCM 44.100 kHz, 16 Bit, Stereo
@@ -188,9 +188,9 @@ return
 JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 {
 	global	;assume-global mode of operation
-	local	pi := 3.141592653589793
-	,		OnlySinOld := 0
-	,		OnlySinNew := 0
+	local	pi 			:= 3.141592653589793
+	,		OnlySinOld 	:= 0
+	,		OnlySinNew 	:= 0
 
 	if (vBytesPerSample = 1)
 		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
@@ -198,26 +198,23 @@ JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 		vPtrType := "Short", vNum1 := 0, vNum2 := 32767
 	else
 		return
-	vAdjustNew := (2 * pi)  / (vSamplesPerWave - 1) 
-	vAdjust := 360 / vSamplesPerWave
-	vTemp := 0
-	vList := ""
+	vAdjustNew 	:= (2 * pi)  / vSamplesPerWave 	;size of single step in [rad]; actually I suppose the formula should be (2 * pi)  / (vSamplesPerWave - 1), but then it doesn't sound anymore like original file, it is more harsh
+	; vAdjustOld 		:= 360 / vSamplesPerWave		;size of single step in [°]
+	vTempNew 		:= 0
+	; vTempOld 		:= 0
 	Loop, % vSamplesPerWave
-	; Loop, % Floor(vSamplesPerWave)
 	{
 		; OnlySinNew := Sin(vTempNew) + vNum1
-		; OnlySinOld := Sin(vTemp * 0.01745329252) + vNum1
-		vNumNew := Round((Sin(vTempNew) + vNum1) * vNum2) 
-		; vNumOld := Round((Sin(vTemp * 0.01745329252) + vNum1) * vNum2) ;pi/180 (approximately 0.01745329252)
-		vList .= vNumOld ","
-		; vTemp += vAdjust
-		vTempNew += vAdjustNew
-		NumPut(vNumOld, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)
+		; OnlySinOld := Sin(vTempOld * 0.01745329252) + vNum1
+		vNumNew 	:= Round((Sin(vTempNew) + vNum1) * vNum2) 
+		; vNumOld := Round((Sin(vTempOld * 0.01745329252) + vNum1) * vNum2) ;pi/180 (approximately 0.01745329252)
 		NumPut(vNumNew, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)
+		vTempNew 	+= vAdjustNew
+		; vTempOld 	+= vAdjustOld
+		; NumPut(vNumOld, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)
 		; OutputDebug, %  "OnlySinOld:" . OnlySinOld . "|" . "OnlySinNew:" . OnlySinNew . "`n"
 		; OutputDebug, % "vNumOld:" . vNumOld . "|" . "vNumNew:" . vNumNew . "`n" 
 	}
-	;MsgBox, % vList
 }
 
 ;==================================================
