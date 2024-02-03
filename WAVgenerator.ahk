@@ -9,7 +9,7 @@ else if InStr(A_ThisHotkey, "w")
 	vType := "sin"
 
 ;settings:
-vDir := A_Desktop
+vDir := A_WorkingDir
 vPath := vDir . "\" . A_Year . A_MM . A_DD . "_" . A_Hour . A_Min . "_" .  "WAVgenerator" . "_" .  vType . ".wav"
 vQual := "22050,16,1" ;radio quality: PCM 22.050 kHz, 16 Bit, Mono (Sound Recorder default)
 ;vQual := "44100,16,2" ;cd quality: PCM 44.100 kHz, 16 Bit, Stereo
@@ -129,7 +129,7 @@ Loop, Parse, vListNum, % ","
 		vAddr += vSamplesPerWave*vBytesPerSample
 	}
 }
-Gosub SubEnd
+F_SavePlay()
 return
 
 ;==================================================
@@ -160,21 +160,24 @@ Loop
 	}
 	vFreq += 20
 }
-Gosub SubEnd
+F_SavePlay()
 return
 
 ;==================================================
 
-SubEnd:
-if !FileExist(vPath)
+F_SavePlay()
 {
-	oFile := FileOpen(vPath, "w")
-	oFile.RawWrite(vData, 58 + vSizeData)
-	oFile.Close()
+	global	;assume-global mode of operation
 
-	SoundPlay, % vPath
+	if !FileExist(vPath)
+	{
+		oFile := FileOpen(vPath, "w")
+		oFile.RawWrite(vData, 58 + vSizeData)
+		oFile.Close()
+	
+		SoundPlay, % vPath
+	}
 }
-return
 
 ;==================================================
 
