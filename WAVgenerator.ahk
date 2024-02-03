@@ -1,4 +1,4 @@
-;create wav by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
+;Create .wav file by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
 ListLines, Off
 
 q:: ;triangular waves
@@ -138,13 +138,11 @@ F_SubSin()
 {
 	global	;assume-global mode of operation
 
-	vAddr 			:= &vData + 58		;beginning of wave data, initial value
-	vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
-	vFreq 			:= 261.63 		;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
-	vBatchDuration		:= 2 			;seconds
-	; vDuration 		:= 2000 			;milliseconds
-	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
-	; vSamplesPerDuration := Floor((vSamplesPerSec * vDuration) / 1000)
+	local	vAddr 			:= &vData + 58		;beginning of wave data, initial value
+		,	vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
+		,	vFreq 			:= 261.63 		;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
+		,	vBatchDuration		:= 2 			;seconds
+		,	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
 	
 	Loop
 	{	
@@ -152,7 +150,6 @@ F_SubSin()
 		if (vSamplesPerWave <= 0)
 			break
 		vEndWave := vAddr + vBatchSamples * vBytesPerSample	;[b] 
-		; vEndWave := vAddr + vSamplesPerDuration * vBytesPerSample
 		Loop
 		{
 			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
