@@ -188,8 +188,15 @@ F_SavePlay()
 ;(write sine wave)
 JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 {
-	; global	;assume-global mode of operation
-	pi := 3.141592653589793
+	local	pi 			:= 3.141592653589793
+		,	OnlySinOld 	:= 0
+		,	OnlySinNew 	:= 0
+		,	vPtrType		:= "" 
+		,	vNum1		:= 0
+		,	vNum2		:= 0
+		,	vAdjustNew	:= 0
+		,	vTempNew		:= 0
+		,	vNumNew		:= 0
 
 	if (vBytesPerSample = 1)
 		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
@@ -197,7 +204,7 @@ JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 		vPtrType := "Short", vNum1 := 0, vNum2 := 32767
 	else
 		return
-	vAdjustNew 	:= (2 * pi)  / vSamplesPerWave 	;size of single step in [rad]; actually I suppose the formula should be (2 * pi)  / (vSamplesPerWave - 1), but then it doesn't sound anymore like original file, it is more hars
+	vAdjustNew 	:= (2 * pi)  / vSamplesPerWave 	;size of single step in [rad]; actually I suppose the formula should be (2 * pi)  / (vSamplesPerWave - 1), but then it doesn't sound anymore like original file, it is more harsh
 ,	vTempNew 		:= 0
 	Loop, % vSamplesPerWave
 	{
