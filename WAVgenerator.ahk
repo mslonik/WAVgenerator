@@ -13,11 +13,11 @@ vVarVal	:= NumGet(vVarTemp, 0, "Short")
 vVarVal	:= NumGet(vVarTemp, 6, "Short")
 
 
-q:: ;triangular waves
-w:: ;sine waves
-if InStr(A_ThisHotkey, "q")
-	vType := "tri"
-else if InStr(A_ThisHotkey, "w")
+; q:: ;triangular waves
+; w:: ;sine waves
+; if InStr(A_ThisHotkey, "q")
+; 	vType := "tri"
+; else if InStr(A_ThisHotkey, "w")
 	vType := "sin"
 
 ;settings:
@@ -156,7 +156,8 @@ F_SubSin()
 		,	vFreq 			:= 261.63 				;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
 		,	vBatchDuration		:= 2 					;seconds
 		,	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
-		,	vSinglePeriod		:= 0
+		,	vSPAddr			:= 0						;Single Period Address
+		,	vTemp			:= 0
 
 	if (vBytesPerSample = 1)
 		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
@@ -171,14 +172,15 @@ F_SubSin()
 		if (vSamplesPerWave <= 0)
 			break
 		vEndWave 		:= vAddr + vBatchSamples * vBytesPerSample	;[b] 
-		vSinglePeriod 	:= SinglePeriod(vSamplesPerWave, vBytesPerSample)
+		vSPAddr	 	:= SinglePeriod(vSamplesPerWave, vBytesPerSample)		;Single Period Address
+		vTemp		:= NumGet(vSPAddr + 0, 4, vPtrType)
 		Loop
 		{
 			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
 			|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
 				break
 
-			NumPut(vSinglePeriod, vAddr, 0, vPtrType)		
+			NumPut(vWholePeriod, vAddr, 0, vPtrType)		;tu jestem
 			; JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 			vAddr += vSamplesPerWave * vBytesPerSample
 		}
@@ -235,7 +237,7 @@ SinglePeriod(vSamplesPerWave, vBytesPerSample)
 		vTempNew 	+= vAdjustNew
 		GrantCap := NumGet(vWholePeriod, (A_Index - 1) * vBytesPerSample, vPtrType)
 	}
-	return vWholePeriod
+	return &vWholePeriod
 }
 
 ;==================================================
