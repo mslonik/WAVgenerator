@@ -1,6 +1,18 @@
 ;Create .wav files by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
 ListLines, Off
 
+vVarTemp  := 0
+vVarVal	:= 24
+GrantedCapacity := VarSetCapacity(vVarTemp, 10, 30)
+NumPut(vVarVal, vVarTemp, 0, "Short")
+vVarVal	:= 26
+NumPut(vVarVal, vVarTemp, 2, "Short")
+vVarVal	:= 28
+NumPut(vVarVal, vVarTemp, 4, "Short")
+vVarVal	:= NumGet(vVarTemp, 0, "Short")
+vVarVal	:= NumGet(vVarTemp, 6, "Short")
+
+
 q:: ;triangular waves
 w:: ;sine waves
 if InStr(A_ThisHotkey, "q")
@@ -23,6 +35,7 @@ vSamplesPerSec 	:= oTemp.1
 vBitsPerSample 	:= oTemp.2
 vChannels 		:= oTemp.3 ;number of channels (mono or stereo)
 oTemp 			:= ""
+vData			:= 0
 
 vBytesPerSample 	:= vBitsPerSample / 8
 ;if vSamples = 1000, mono file will have 1000 samples, stereo file will have 2000 samples (1000 for left speaker, 1000 for right speaker)
@@ -138,24 +151,35 @@ F_SubSin()
 {
 	global	;assume-global mode of operation
 
-	local	vAddr 			:= &vData + 58		;beginning of wave data, initial value
+	local	vAddr 			:= &vData + 58				;beginning of wave data, initial value
 		,	vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
-		,	vFreq 			:= 261.63 		;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
-		,	vBatchDuration		:= 2 			;seconds
+		,	vFreq 			:= 261.63 				;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
+		,	vBatchDuration		:= 2 					;seconds
 		,	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
-	
+		,	vSinglePeriod		:= 0
+
+	if (vBytesPerSample = 1)
+		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
+	else if (vBytesPerSample = 2)
+		vPtrType := "Short", vNum1 := 0, vNum2 := 32767
+	else
+		return
+
 	Loop
 	{	
 		vSamplesPerWave := Floor(vSamplesPerSec / vFreq)	;or samples per period; e.g. 22 050 [samples/s] / 261.63 [Hz] = 84 [samples]  
 		if (vSamplesPerWave <= 0)
 			break
-		vEndWave := vAddr + vBatchSamples * vBytesPerSample	;[b] 
+		vEndWave 		:= vAddr + vBatchSamples * vBytesPerSample	;[b] 
+		vSinglePeriod 	:= SinglePeriod(vSamplesPerWave, vBytesPerSample)
 		Loop
 		{
 			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
 			|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
 				break
-			JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
+
+			NumPut(vSinglePeriod, vAddr, 0, vPtrType)		
+			; JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 			vAddr += vSamplesPerWave * vBytesPerSample
 		}
 		vFreq += 20
@@ -180,6 +204,41 @@ F_SavePlay()
 }
 
 ;==================================================
+SinglePeriod(vSamplesPerWave, vBytesPerSample)
+{
+	local	pi 			:= 3.141592653589793
+		,	vPtrType		:= "" 
+		,	vNum1		:= 0
+		,	vNum2		:= 0
+		,	vAdjustNew	:= 0
+		,	vTempNew		:= 0
+		,	vNumNew		:= 0
+		,	GrantCap		:= 0
+		
+		vWholePeriod		:= 0
+	
+	GrantCap := VarSetCapacity(vWholePeriod, vSamplesPerWave  * vBytesPerSample, 0)	;Enlarges a variable's holding capacityand filled with 0
+
+	if (vBytesPerSample = 1)
+		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
+	else if (vBytesPerSample = 2)
+		vPtrType := "Short", vNum1 := 0, vNum2 := 32767
+	else
+		return
+
+	vAdjustNew 	:= (2 * pi)  / vSamplesPerWave 	;size of single step in [rad]; actually I suppose the formula should be (2 * pi)  / (vSamplesPerWave - 1), but then it doesn't sound anymore like original file, it is more harsh
+,	vTempNew 		:= 0
+	Loop, % vSamplesPerWave
+	{
+		vNumNew 	:= Round((Sin(vTempNew) + vNum1) * vNum2) 
+		NumPut(vNumNew, vWholePeriod, (A_Index - 1) * vBytesPerSample, vPtrType)	;Do not pass a variable reference if the variable contains the target address; in that case, pass an expression such as MyVar + 0
+		vTempNew 	+= vAdjustNew
+		GrantCap := NumGet(vWholePeriod, (A_Index - 1) * vBytesPerSample, vPtrType)
+	}
+	return vWholePeriod
+}
+
+;==================================================
 
 ;e.g. middle C: 261.63 Hz
 ;we need 261.63 waves per second
@@ -196,7 +255,6 @@ JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 		,	vNum2		:= 0
 		,	vAdjustNew	:= 0
 		,	vTempNew		:= 0
-		,	vNumNew		:= 0
 
 	if (vBytesPerSample = 1)
 		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
@@ -204,6 +262,7 @@ JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 		vPtrType := "Short", vNum1 := 0, vNum2 := 32767
 	else
 		return
+
 	vAdjustNew 	:= (2 * pi)  / vSamplesPerWave 	;size of single step in [rad]; actually I suppose the formula should be (2 * pi)  / (vSamplesPerWave - 1), but then it doesn't sound anymore like original file, it is more harsh
 ,	vTempNew 		:= 0
 	Loop, % vSamplesPerWave
