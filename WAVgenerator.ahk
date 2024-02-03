@@ -1,4 +1,4 @@
-;Create .wav file by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
+;Create .wav files by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
 ListLines, Off
 
 q:: ;triangular waves
@@ -37,7 +37,7 @@ if !(vChannels = 1)
 
 ;==================================================
 
-;header is 58 bytes
+;header is 58 bytes long
 ;e.g. FOURCC identifiers: RIFF, 'fmt ', data, fact
 VarSetCapacity(vData, 58 + vSizeData, 0)	;Enlarges a variable's holding capacity; vData is enlarged by 58 bytes (to keep header) and fills it with 0
 
@@ -188,8 +188,8 @@ F_SavePlay()
 ;(write sine wave)
 JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 {
-	global	;assume-global mode of operation
-	local	pi := 3.141592653589793
+	; global	;assume-global mode of operation
+	pi := 3.141592653589793
 
 	if (vBytesPerSample = 1)
 		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
@@ -197,13 +197,13 @@ JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 		vPtrType := "Short", vNum1 := 0, vNum2 := 32767
 	else
 		return
-	vAdjustNew := (2 * pi)  / (vSamplesPerWave - 1) 
-	vTemp := 0
+	vAdjustNew 	:= (2 * pi)  / vSamplesPerWave 	;size of single step in [rad]; actually I suppose the formula should be (2 * pi)  / (vSamplesPerWave - 1), but then it doesn't sound anymore like original file, it is more hars
+,	vTempNew 		:= 0
 	Loop, % vSamplesPerWave
 	{
-		vNumNew := Round((Sin(vTempNew) + vNum1) * vNum2) 
+		vNumNew 	:= Round((Sin(vTempNew) + vNum1) * vNum2) 
 		NumPut(vNumNew, vAddr + 0, (A_Index - 1) * vBytesPerSample, vPtrType)
-		vTempNew += vAdjustNew
+		vTempNew 	+= vAdjustNew
 	}
 }
 
