@@ -10,15 +10,12 @@ SetWorkingDir, 		% A_ScriptDir	; Ensures a consistent starting directory.
 
 ;==================================================
 
-
-;==================================================
-
-	vDuration 	:= 2				;[s] 
+	vDuration 	:= 2000			;[ms] 
 ,	vFrequency	:= 261.63			;[Hz] 
 
 F_WAV_Header(vDuration)
 F_SubSin(vFrequency)
-F_SavePlay(vPath)
+F_SavePlay(vFrequency, vDuration)
 
 ;==================================================
 
@@ -37,7 +34,7 @@ F_WAV_Header(vDuration)
 	vChannels 		:= oTemp.3 		;number of channels (mono or stereo), only mono = 1 is currently supported
 	vData			:= 0
 	vBytesPerSample 	:= vBitsPerSample / 8
-	vSamples 			:= vSamplesPerSec * vDuration 			;samples per channel
+	vSamples 			:= vSamplesPerSec * vDuration / 1000		;samples per channel [s] 
 	vSizeData 		:= vChannels * vSamples * vBytesPerSample 	;bytes in sample area; e.g. 1 * 22 050 [samp/s] * 10 [s] * 2 [bytes] = 220 500 [bytes]
 
 
@@ -65,20 +62,17 @@ F_WAV_Header(vDuration)
 
 ;==================================================
 
-F_SubSin(vFrequency)
+F_SubSin(vFreq)
 {
 	global	;assume-global mode of operation
 
 	local	vAddr 			:= &vData + 58				;beginning of wave data, initial value
 		,	vEnd 			:= &vData + 58 + vSizeData	;vSizeData [b], vEnd [b] 
-		,	vFreq 			:= 261.63 				;[Hz]; middle C, see https://en.wikipedia.org/wiki/Piano_key_frequencies
 		,	vBatchDuration		:= 2 					;seconds
 		,	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
 		,	vSPAddr			:= 0						;Single Period Address
 		,	vTemp			:= 0
 		,	vPtrSize			:= 0						;in bytes
-		,	vType			:= "sin"
-		,	vPath 			:= A_ScriptDir . "\" . A_Year . A_MM . A_DD . "_" . A_Hour . A_Min . "_" .  "WAVgenerator" . "_" .  vType . ".wav"
 
 	if (vBytesPerSample = 1)
 		vPtrType := "UChar"
@@ -89,25 +83,18 @@ F_SubSin(vFrequency)
 	else
 		return
 
+	vSamplesPerWave := Floor(vSamplesPerSec / vFreq)	;or samples per period; e.g. 22 050 [samples/s] / 261.63 [Hz] = 84 [samples]  
+	if (vSamplesPerWave <= 0)
+		return
+	; vEndWave 		:= vAddr + vBatchSamples * vBytesPerSample	;[b] 
+	vSPAddr	 	:= F_SinglePeriod(vSamplesPerWave, vBytesPerSample)		;Single Period Address
 	Loop
-	{	
-		vSamplesPerWave := Floor(vSamplesPerSec / vFreq)	;or samples per period; e.g. 22 050 [samples/s] / 261.63 [Hz] = 84 [samples]  
-		if (vSamplesPerWave <= 0)
+	{
+		if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
+		; || (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
 			break
-		vEndWave 		:= vAddr + vBatchSamples * vBytesPerSample	;[b] 
-		vSPAddr	 	:= F_SinglePeriod(vSamplesPerWave, vBytesPerSample)		;Single Period Address
-
-		Loop
-		{
-			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
-			|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
-				break
-
-			F_BinaryCopy(vSPAddr, vAddr, vSamplesPerWave, vPtrType, vPtrSize)
-			; JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
-			vAddr += vSamplesPerWave * vBytesPerSample
-		}
-		vFreq += 20
+		F_BinaryCopy(vSPAddr, vAddr, vSamplesPerWave, vPtrType, vPtrSize)
+		vAddr += vSamplesPerWave * vBytesPerSample
 	}
 }
 
@@ -127,18 +114,20 @@ F_BinaryCopy(vWhat, vWhere, vHowMany, vPtrType, vPtrSize)
 
 ;==================================================
 
-F_SavePlay(vPath)
+F_SavePlay(vFreq, vDur)
 {
 	global	;assume-global mode of operation
+
+	local	vPath 			:= A_ScriptDir . "\" SubStr(A_ScriptName, 1, -4) . "_" . vFreq . "_" . "Hz" . "_" . vDur . "_" . "ms" . ".wav"
+		; ,	vPath 			:= A_ScriptDir . "\" . A_Year . A_MM . A_DD . "_" . A_Hour . A_Min . "_" .  vType . "_" . vFreq . "_" . "Hz" . "_" . vDur . "_" . "ms" . ".wav"
 
 	if !FileExist(vPath)
 	{
 		oFile := FileOpen(vPath, "w")
 		oFile.RawWrite(vData, 58 + vSizeData)
 		oFile.Close()
-	
-		SoundPlay, % vPath, wait
 	}
+	SoundPlay, % vPath, wait
 }
 
 ;==================================================
