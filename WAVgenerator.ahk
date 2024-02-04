@@ -19,7 +19,6 @@ oTemp 			:= StrSplit(vQual, ",")
 vSamplesPerSec 	:= oTemp.1
 vBitsPerSample 	:= oTemp.2
 vChannels 		:= oTemp.3 		;number of channels (mono or stereo), only mono = 1 is currently supported
-oTemp 			:= ""
 vData			:= 0
 vBytesPerSample 	:= vBitsPerSample / 8
 ;if vSamples = 1000, mono file will have 1000 samples, stereo file will have 2000 samples (1000 for left speaker, 1000 for right speaker)
