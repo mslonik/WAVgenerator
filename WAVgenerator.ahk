@@ -1,17 +1,18 @@
 ;Create .wav files by jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
 ListLines, Off
 
-vVarTemp  := 0
-vVarVal	:= 24
-GrantedCapacity := VarSetCapacity(vVarTemp, 10, 30)
-NumPut(vVarVal, vVarTemp, 0, "Short")
-vVarVal	:= 26
-NumPut(vVarVal, vVarTemp, 2, "Short")
-vVarVal	:= 28
-NumPut(vVarVal, vVarTemp, 4, "Short")
-vVarVal	:= NumGet(vVarTemp, 0, "Short")
-vVarVal	:= NumGet(vVarTemp, 6, "Short")
+; vVarTemp  := 0
+; vVarVal	:= 24
+; GrantedCapacity := VarSetCapacity(vVarTemp, 10, 30)
+; NumPut(vVarVal, vVarTemp, 0, "Short")
+; vVarVal	:= 26
+; NumPut(vVarVal, vVarTemp, 2, "Short")
+; vVarVal	:= 28
+; NumPut(vVarVal, vVarTemp, 4, "Short")
+; vVarVal	:= NumGet(vVarTemp, 0, "Short")
+; vVarVal	:= NumGet(vVarTemp, 6, "Short")
 
+SoundPlay, 20240203_1418_WAVgenerator_sin_reference.wav
 
 ; q:: ;triangular waves
 ; w:: ;sine waves
@@ -81,7 +82,7 @@ if (vType = "tri")
 	Gosub SubTri
 else if (vType = "sin")
 	F_SubSin()
-return
+; return
 
 ;==================================================
 
@@ -158,11 +159,18 @@ F_SubSin()
 		,	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
 		,	vSPAddr			:= 0						;Single Period Address
 		,	vTemp			:= 0
+		,	vPtrSize			:= 0						;in bytes
 
 	if (vBytesPerSample = 1)
-		vPtrType := "UChar", vNum1 := 1, vNum2 := 127
+		vPtrType := "UChar"
+	, 	vNum1 := 1
+	, 	vNum2 := 127
+	,	vPtrSize := 1
 	else if (vBytesPerSample = 2)
-		vPtrType := "Short", vNum1 := 0, vNum2 := 32767
+		vPtrType := "Short"
+	, 	vNum1 := 0
+	, 	vNum2 := 32767
+	,	vPtrSize := 2
 	else
 		return
 
@@ -172,15 +180,27 @@ F_SubSin()
 		if (vSamplesPerWave <= 0)
 			break
 		vEndWave 		:= vAddr + vBatchSamples * vBytesPerSample	;[b] 
-		vSPAddr	 	:= SinglePeriod(vSamplesPerWave, vBytesPerSample)		;Single Period Address
-		vTemp		:= NumGet(vSPAddr + 0, 4, vPtrType)
+		vSPAddr	 	:= F_SinglePeriod(vSamplesPerWave, vBytesPerSample)		;Single Period Address
+		; vTemp		:= NumGet(vSPAddr + 0, 0, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 1, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 2, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 3, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 4, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 5, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 6, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 7, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 8, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 9, vPtrType)
+		; vTemp		:= NumGet(vSPAddr + 0, 10, vPtrType)
+
 		Loop
 		{
 			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
 			|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
 				break
 
-			NumPut(vWholePeriod, vAddr, 0, vPtrType)		;tu jestem
+			F_BinaryCopy(vSPAddr, vAddr, vSamplesPerWave, vPtrType, vPtrSize)
+			; NumPut(vWholePeriod, vAddr, 0, vPtrType)		;tu jestem
 			; JEE_WaveWriteNote(vAddr, vSamplesPerWave, vBytesPerSample)
 			vAddr += vSamplesPerWave * vBytesPerSample
 		}
@@ -188,6 +208,21 @@ F_SubSin()
 	}
 	F_SavePlay()
 }
+
+;==================================================
+
+F_BinaryCopy(vWhat, vWhere, vHowMany, vPtrType, vPtrSize)
+{
+	global	;assume-global mode of operation
+	local	vTemp := 0
+
+	Loop, % vHowMany
+	{
+		vTemp := NumGet(vWhat + 0, (A_Index - 1) * vPtrSize, vPtrType)
+		NumPut(vTemp, vWhere + 0, (A_Index - 1) * vPtrSize, vPtrType)
+	}	
+}
+
 
 ;==================================================
 
@@ -201,12 +236,12 @@ F_SavePlay()
 		oFile.RawWrite(vData, 58 + vSizeData)
 		oFile.Close()
 	
-		SoundPlay, % vPath
+		SoundPlay, % vPath, wait
 	}
 }
 
 ;==================================================
-SinglePeriod(vSamplesPerWave, vBytesPerSample)
+F_SinglePeriod(vSamplesPerWave, vBytesPerSample)
 {
 	local	pi 			:= 3.141592653589793
 		,	vPtrType		:= "" 
@@ -217,7 +252,7 @@ SinglePeriod(vSamplesPerWave, vBytesPerSample)
 		,	vNumNew		:= 0
 		,	GrantCap		:= 0
 		
-		vWholePeriod		:= 0
+		vWholePeriod		:= 0		;global variable to store samples of the whole period
 	
 	GrantCap := VarSetCapacity(vWholePeriod, vSamplesPerWave  * vBytesPerSample, 0)	;Enlarges a variable's holding capacityand filled with 0
 
