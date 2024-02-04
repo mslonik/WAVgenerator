@@ -45,6 +45,11 @@ w:: ;sine waves
 	F_SubSin()
 return
 
+e::
+	MsgBox, 64, % A_ScriptDir, % A_ScriptName . "`n`n" . "Bye!", 5
+	ExitApp, 0
+return
+
 ;==================================================
 
 F_WAV_Header()
@@ -82,25 +87,26 @@ F_WAV_Header()
 
 F_SubTri()
 {
-	;diagonal lines:
+	;diagonal lines in pseudo-arrays, with different slope ratios:
 	;e.g. 1: 0, 1, 2, ..., 254, 255, 254, ..., 2, 1
 	;e.g. 2: 0, 2, 4, ..., 252, 254, 252, ..., 4, 2
 	;e.g. 4: 0, 4, 8, ..., 248, 252, 248, ..., 8, 4
 	;e.g. 8: 0, 8, 16, ..., 240, 248, 240, ..., 16, 8
 
 	global	;assume-global mode of operation
-	local	vListNum 			:= "1,2,3,4,5"
+	local	vListNum 			:= "1,2,3,4,5"						;5x pseudo-arrays, 2x seconds eac
 		,	vList 			:= ""
 		,	vType			:= "tri"
 		,	vPath 			:= A_ScriptDir . "\" . A_Year . A_MM . A_DD . "_" . A_Hour . A_Min . "_" .  "WAVgenerator" . "_" .  vType . ".wav"
 		,	vLimit1			:= 0
 		,	vLimit2			:= 0
+		,	vIndex			:= "" 
 		,	vIndex2			:= "" 
 		,	vDiff			:= "" 
-		,	vAddr			:= 0
-		,	vEnd				:= 0
-		,	vDuration			:= 0
-		,	vSamplesPerDuration := 0
+		,	vAddr			:= &vData + 58
+		,	vEnd				:= &vData + 58 + vSizeData
+		,	vBatchDuration		:= 2
+		,	vBatchSamples		:= vSamplesPerSec * vBatchDuration		;e.g. 22 050 [samples/s] * 2 [s] = 44 100 [samples] 
 		,	vEndWave			:= 0
 	
 	if (vBytesPerSample = 1)
@@ -133,10 +139,6 @@ F_SubTri()
 		}
 	}
 
-	vAddr := &vData + 58
-	vEnd := &vData + 58 + vSizeData
-	vDuration := 2000 ;milliseconds
-	vSamplesPerDuration := Floor((vSamplesPerSec*vDuration)/1000)
 	Loop, Parse, vListNum, % ","
 	{
 		vList := vList%A_LoopField%
@@ -144,16 +146,16 @@ F_SubTri()
 		vSamplesPerWave += 1
 		if (vSamplesPerWave <= 0)
 			break
-		vEndWave := vAddr + vSamplesPerDuration*vBytesPerSample
+		vEndWave := vAddr + vBatchSamples * vBytesPerSample
 		;MsgBox, % vSamplesPerWave
 		;MsgBox, % A_Index " " vAddr
 		Loop
 		{
-			if (vAddr + vSamplesPerWave*vBytesPerSample > vEnd)
-			|| (vAddr + vSamplesPerWave*vBytesPerSample > vEndWave)
+			if (vAddr + vSamplesPerWave * vBytesPerSample > vEnd)
+			|| (vAddr + vSamplesPerWave * vBytesPerSample > vEndWave)
 				break
 			JEE_WaveWriteList(vAddr, vList, vBytesPerSample)
-			vAddr += vSamplesPerWave*vBytesPerSample
+			vAddr += vSamplesPerWave * vBytesPerSample
 		}
 	}
 	F_SavePlay(vPath)
