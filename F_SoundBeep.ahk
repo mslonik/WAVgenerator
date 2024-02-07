@@ -13,9 +13,17 @@ SetWorkingDir, 		% A_ScriptDir	; Ensures a consistent starting directory.
 	vDuration 	:= 2000			;[ms] 
 ,	vFrequency	:= 261.63			;[Hz] 
 
-F_WAV_Header(vDuration)
-F_SubSin(vFrequency)
-F_SavePlay(vFrequency, vDuration)
+F_SoundBeep(vFrequency, vDuration)
+ExitApp, 0
+
+;==================================================
+
+F_SoundBeep(vFrequency, vDuration)
+{
+	F_WAV_Header(vDuration)
+	F_SubSin(vFrequency)
+	F_SavePlay(vFrequency, vDuration)
+}
 
 ;==================================================
 
