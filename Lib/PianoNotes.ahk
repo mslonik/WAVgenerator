@@ -122,6 +122,15 @@ F_PianoKeys()
 }
 
 ;==================================================
+;e.g. "61 A5 880.0000" -> "61_A5_880_0000 Hz_1000_ms.wav"
+;"/" is not allowed in file names: "62 A♯5/B♭5 932.3275" -> "62_A♯5-B♭5_932_3275 Hz_1000_ms.wav"
+F_NoteFileName(vNote, vDuration)
+{
+	RegExMatch(vNote, "^(\d+) (\S+)", &oMatch)
+	return oMatch[1] . "_" . StrReplace(oMatch[2], "/", "-") . "_" . StrReplace(F_NoteFreq(vNote), ".", "_") . " Hz_" . vDuration . "_ms.wav"
+}
+
+;==================================================
 ;e.g. "61 A5 880.0000" -> "880.0000"
 F_NoteFreq(vNote)
 {

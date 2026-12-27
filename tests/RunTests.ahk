@@ -175,6 +175,11 @@ T_Keys()
 T_Files()
 {
 	F_Check("file name", F_WavFileName("Demo", F_NoteFreq("61 A5 880.0000"), 1000), "Demo_880.0000_Hz_1000_ms.wav")
+	F_Check("note file name", F_NoteFileName("61 A5 880.0000", 1000), "61_A5_880_0000 Hz_1000_ms.wav")
+	F_Check("note file name: black key", F_NoteFileName("62 A♯5/B♭5 932.3275", 1000), "62_A♯5-B♭5_932_3275 Hz_1000_ms.wav")
+	F_Check("note file name: description is skipped", F_NoteFileName("40 C4 Middle C 261.6256", 1000), "40_C4_261_6256 Hz_1000_ms.wav")
+	for vNote in F_PianoNotes()
+		F_Check("no forbidden characters: " . vNote, RegExMatch(F_NoteFileName(vNote, 1000), '[\\/:*?"<>|]'), 0)
 	vPath := A_Temp . "\WAVgenerator_test_" . ProcessExist() . ".wav"
 	oWav := F_WavCreate(100)
 	F_WavTone(oWav, 440)
