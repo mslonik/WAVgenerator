@@ -5,18 +5,21 @@ AutoHotkey scripts which create `.wav` files from scratch: the header and every 
 ## Requirements
 
 - Windows
-- [AutoHotkey](https://www.autohotkey.com/) 1.1.34 or newer from the 1.1 line, Unicode build
+- [AutoHotkey](https://www.autohotkey.com/) 2.0 or newer
+
+The last version for AutoHotkey 1.1 is available under the tag `v1.1.0`.
 
 ## Files
 
 | File | What it is for |
 |---|---|
 | `WAVgenerator.ahk` | Small window which creates and plays a 10 s `.wav` file: 5 triangle tones (`q`) or 5 sine tones (`w`). `e` exits. The keys work only when the window is active. |
-| `SoundBeepDemo.ahk` | Compares a generated `.wav` with the built-in `SoundBeep` command for any of the 88 piano keys. |
+| `SoundBeepDemo.ahk` | Piano keyboard with all 88 keys. Click a key to play it, or select a note from the list. The buttons save the selected note as a 1 s `.wav` file, or play it with the built-in `SoundBeep` for comparison. Black keys show only the key number; hover over one to see its full name. |
 | `F_SoundBeep.ahk` | Shortest example: creates and plays one tone. Edit the duration and frequency at the top of the file. |
 | `Lib/WAVlib.ahk` | Shared functions: create, save and play `.wav` data. |
 | `Lib/PianoNotes.ahk` | List of the 88 piano keys with their names and frequencies. |
 | `tests/RunTests.ahk` | Unit tests. They play no sound. |
+| `.vscode/launch.json` | Debugger settings for Visual Studio Code. |
 | `20240202_Piano.csv` | Source data of the piano key list. The tests check that it matches `Lib/PianoNotes.ahk`. |
 | `20240202_Piano.xlsx` | Workbook in which the piano scale and the shape of a sine period were worked out. |
 
@@ -33,7 +36,7 @@ PCM, 22 050 Hz, 16 bit, mono, with a 58-byte header. `F_WavCreate` also accepts 
 In PowerShell, from the main folder of the project:
 
 ```powershell
-& "C:\Program Files\AutoHotkey\AutoHotkey.exe" /ErrorStdOut tests\RunTests.ahk | Out-String
+& "C:\Program Files\AutoHotkey\v2\AutoHotkey.exe" /ErrorStdOut tests\RunTests.ahk | Out-String
 ```
 
 The exit code is the number of failed checks.

@@ -16,7 +16,7 @@
                "useDebugDirective":     true,
                "useAutoJumpToError":    true,
                "usePerfTips":           true,
-			"runtime": 			"C:\\Program Files\\AutoHotkey\\AutoHotkey.exe"
+			"runtime": 			"C:\\Program Files\\AutoHotkey\\v2\\AutoHotkey.exe"
           }
      ]
 }
