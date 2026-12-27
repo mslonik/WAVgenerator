@@ -1,5 +1,0 @@
-* text=auto
-*.ahk text eol=crlf
-*.csv text eol=crlf
-*.xlsx binary
-*.wav binary
