@@ -39,12 +39,17 @@ F_WavCreate(vDuration, vSamplesPerSec := 22050, vBitsPerSample := 16)	;vDuration
 
 ;==================================================
 ;Writes one tone into oWav prepared by F_WavCreate. By default the tone fills all the samples.
+;vType: "sin", "tri" (triangle) or "sqr" (square).
 ;Each sample is calculated from the exact frequency; period is not rounded to a whole number of samples, so the pitch is right.
 F_WavTone(oWav, vFreq, vType := "sin", vStartMs := 0, vLengthMs := 0)
 {
 	vSamplesPerSec	:= NumGet(oWav, 24, "UInt")
 	vBits			:= NumGet(oWav, 34, "UShort")
 	vSamples		:= NumGet(oWav, 46, "UInt")
+	if !(vType = "sin" or vType = "tri" or vType = "sqr")
+		throw ValueError("Unknown type of wave.", , vType)
+	if (vFreq * 2 >= vSamplesPerSec)
+		throw ValueError("Sampling rate must be more than 2 times higher than the frequency.", , vFreq)
 	vFirst		:= Round(vSamplesPerSec * vStartMs / 1000)
 	vCount		:= vLengthMs ? Round(vSamplesPerSec * vLengthMs / 1000) : vSamples - vFirst
 	vCount		:= Max(0, Min(vCount, vSamples - vFirst))
@@ -55,6 +60,8 @@ F_WavTone(oWav, vFreq, vType := "sin", vStartMs := 0, vLengthMs := 0)
 		vPhase	:= Mod((A_Index - 1) * vStep, 1)
 		if (vType = "tri")
 			vValue := 1 - 4 * Abs(vPhase - 0.5)			;-1 .. 1 .. -1
+		else if (vType = "sqr")
+			vValue := vPhase < 0.5 ? 1 : -1
 		else
 			vValue := Sin(vPhase * 6.283185307179586)
 		vLeft := vCount - A_Index
@@ -89,4 +96,32 @@ F_WavPlay(oWav, vWait := false)
 F_WavFileName(vPrefix, vFreq, vDuration)
 {
 	return vPrefix . "_" . vFreq . "_Hz_" . vDuration . "_ms.wav"
+}
+
+;==================================================
+;Frequencies above 10 kHz need higher sampling rate; otherwise a different, lower tone would be heard.
+;Triangle and square contain harmonics, so they sound better with higher sampling rate as well.
+F_SamplesPerSec(vFreq, vType := "sin")
+{
+	return (vFreq > 10000 or vType != "sin") ? 44100 : 22050
+}
+
+;==================================================
+;Returns frequency typed by user, or "" if it is not a number from 20 to 20000. Decimal comma is accepted.
+F_ParseFreq(vText)
+{
+	vText := StrReplace(Trim(vText), ",", ".")
+	if !RegExMatch(vText, "^\d+(\.\d+)?$")
+		return ""
+	return (vText >= 20 and vText <= 20000) ? vText : ""
+}
+
+;==================================================
+;Returns array of numbers for a list, e.g. (1, 100, 10, "{:.1f}") -> 0.1, 0.2, ... 10.0
+F_Range(vFrom, vTo, vDivider := 1, vFormat := "{}")
+{
+	oRange := []
+	Loop vTo - vFrom + 1
+		oRange.Push(Format(vFormat, vDivider = 1 ? vFrom + A_Index - 1 : (vFrom + A_Index - 1) / vDivider))
+	return oRange
 }

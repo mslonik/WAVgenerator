@@ -122,12 +122,31 @@ F_PianoKeys()
 }
 
 ;==================================================
-;e.g. "61 A5 880.0000" -> "61_A5_880_0000 Hz_1000_ms.wav"
-;"/" is not allowed in file names: "62 A♯5/B♭5 932.3275" -> "62_A♯5-B♭5_932_3275 Hz_1000_ms.wav"
-F_NoteFileName(vNote, vDuration)
+;e.g. "61 A5 880.0000" -> "61_A5_880_0000_Hz_1000_ms.wav"
+;"/" is not allowed in file names: "62 A♯5/B♭5 932.3275" -> "62_A♯5-B♭5_932_3275_Hz_1000_ms.wav"
+F_NoteFileName(vNote, vDuration, vWave := "sine")
 {
 	RegExMatch(vNote, "^(\d+) (\S+)", &oMatch)
-	return oMatch[1] . "_" . StrReplace(oMatch[2], "/", "-") . "_" . StrReplace(F_NoteFreq(vNote), ".", "_") . " Hz_" . vDuration . "_ms.wav"
+	return oMatch[1] . "_" . StrReplace(oMatch[2], "/", "-") . "_" . F_FreqFileName(F_NoteFreq(vNote), vDuration, vWave)
+}
+
+;==================================================
+;Waves other than sine are added at the end, so files of different waves do not overwrite each other: "440_5_Hz_1000_ms_square.wav"
+;Name for a frequency which does not belong to any key, e.g. "440.5" -> "440_5_Hz_1000_ms.wav"
+F_FreqFileName(vFreq, vDuration, vWave := "sine")
+{
+	return StrReplace(vFreq, ".", "_") . "_Hz_" . vDuration . "_ms" . (vWave = "sine" ? "" : "_" . vWave) . ".wav"
+}
+
+;==================================================
+;Returns piano key no. for exactly the same frequency, e.g. 880 -> 61, or 0 if there is no such key
+F_KeyByFreq(vFreq)
+{
+	if IsNumber(vFreq)
+		for vIndex, vNote in F_PianoNotes()
+			if (Number(F_NoteFreq(vNote)) = Number(vFreq))		;as numbers, because texts "880" and "880.0000" are different
+				return vIndex
+	return 0
 }
 
 ;==================================================

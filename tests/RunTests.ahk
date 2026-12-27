@@ -18,6 +18,7 @@ T_Pitch()
 T_Notes()
 T_Keys()
 T_Files()
+T_Lists()
 
 FileAppend("Passed: " . vPassed . ", failed: " . vFailed . "`n", "*")
 ExitApp(vFailed)
@@ -112,6 +113,10 @@ T_Samples()
 	F_WavTone(oWav, 1000, "tri")
 	F_Check("tri 0", NumGet(oWav, 58, "Short"), -32767)
 	F_Check("tri 180", NumGet(oWav, 66, "Short"), 32767)
+	F_WavTone(oWav, 1000, "sqr")
+	F_Check("square: first half", NumGet(oWav, 58, "Short") . " " . NumGet(oWav, 64, "Short"), "32767 32767")
+	F_Check("square: second half", NumGet(oWav, 66, "Short") . " " . NumGet(oWav, 72, "Short"), "-32767 -32767")
+	F_CheckThrows("unknown wave", () => F_WavTone(oWav, 1000, "saw"), ValueError)
 	oWav := F_WavCreate(1000, 8000, 8)
 	F_WavTone(oWav, 1000)
 	F_Check("8 bit 0", NumGet(oWav, 58, "UChar"), 128)
@@ -175,11 +180,11 @@ T_Keys()
 T_Files()
 {
 	F_Check("file name", F_WavFileName("Demo", F_NoteFreq("61 A5 880.0000"), 1000), "Demo_880.0000_Hz_1000_ms.wav")
-	F_Check("note file name", F_NoteFileName("61 A5 880.0000", 1000), "61_A5_880_0000 Hz_1000_ms.wav")
-	F_Check("note file name: black key", F_NoteFileName("62 A♯5/B♭5 932.3275", 1000), "62_A♯5-B♭5_932_3275 Hz_1000_ms.wav")
-	F_Check("note file name: description is skipped", F_NoteFileName("40 C4 Middle C 261.6256", 1000), "40_C4_261_6256 Hz_1000_ms.wav")
+	F_Check("note file name", F_NoteFileName("61 A5 880.0000", 1000), "61_A5_880_0000_Hz_1000_ms.wav")
+	F_Check("note file name: black key", F_NoteFileName("62 A♯5/B♭5 932.3275", 1000), "62_A♯5-B♭5_932_3275_Hz_1000_ms.wav")
+	F_Check("note file name: description is skipped", F_NoteFileName("40 C4 Middle C 261.6256", 1000), "40_C4_261_6256_Hz_1000_ms.wav")
 	for vNote in F_PianoNotes()
-		F_Check("no forbidden characters: " . vNote, RegExMatch(F_NoteFileName(vNote, 1000), '[\\/:*?"<>|]'), 0)
+		F_Check("no forbidden characters: " . vNote, RegExMatch(F_NoteFileName(vNote, 1000), '[\\/:*?"<>|\s]'), 0)
 	vPath := A_Temp . "\WAVgenerator_test_" . ProcessExist() . ".wav"
 	oWav := F_WavCreate(100)
 	F_WavTone(oWav, 440)
@@ -189,4 +194,39 @@ T_Files()
 	F_Check("content of file", F_Hex(FileRead(vPath, "RAW"), 200), F_Hex(oWav, 200))
 	FileDelete(vPath)
 	F_CheckThrows("save to missing folder", () => F_WavSave(oWav, A_Temp . "\no such folder\x.wav"), OSError)
+}
+
+;==================================================
+T_Lists()
+{
+	oFreq := F_Range(20, 20000)
+	F_Check("frequencies: count", oFreq.Length, 19981)
+	F_Check("frequencies: first and last", oFreq[1] . " " . oFreq[19981], "20 20000")
+	oTime := F_Range(1, 100, 10, "{:.1f}")
+	F_Check("times: count", oTime.Length, 100)
+	F_Check("times: first, default, last", oTime[1] . " " . oTime[10] . " " . oTime[100], "0.1 1.0 10.0")
+	for vText, vExpected in Map("20", "20", "20000", "20000", "19.99", "", "20000.5", "", " 440,5 ", "440.5", "abc", "", "", "", "-50", "", "1e3", "", "0x100", "")
+		F_Check("typed frequency '" . vText . "'", F_ParseFreq(vText), vExpected)
+	for vIndex, vNote in F_PianoNotes()
+		F_Check("key by frequency " . vNote, F_KeyByFreq(F_ParseFreq(F_NoteFreq(vNote))), vIndex)
+	F_Check("key by typed 880", F_KeyByFreq(F_ParseFreq("880")), 61)
+	F_Check("key by typed 27,5", F_KeyByFreq(F_ParseFreq("27,5")), 1)
+	F_Check("no key for 262", F_KeyByFreq(262), 0)
+	F_Check("no key for wrong text", F_KeyByFreq(""), 0)
+	F_Check("file name without key", F_FreqFileName("440.5", 2500), "440_5_Hz_2500_ms.wav")
+	for vFreq in [20, 5000, 10000, 10001, 15000, 20000]
+	{
+		oWav := F_WavCreate(1000, F_SamplesPerSec(vFreq))
+		F_WavTone(oWav, vFreq)
+		F_Check("pitch of " . vFreq . " Hz", Abs(1200 * Log(F_Measure(oWav) / vFreq) / Log(2)) < 1, true)
+	}
+	for vType in ["tri", "sqr"]
+		for vFreq in [20, 261.6256, 4186.009, 20000]
+		{
+			oWav := F_WavCreate(1000, F_SamplesPerSec(vFreq, vType))
+			F_WavTone(oWav, vFreq, vType)
+			F_Check("pitch of " . vType . " " . vFreq . " Hz", Abs(1200 * Log(F_Measure(oWav) / vFreq) / Log(2)) < 1, true)
+		}
+	F_Check("file name with wave", F_NoteFileName("61 A5 880.0000", 1000, "square"), "61_A5_880_0000_Hz_1000_ms_square.wav")
+	F_CheckThrows("sampling rate too low", () => F_WavTone(F_WavCreate(100), 20000), ValueError)
 }
