@@ -5,6 +5,7 @@
 #SingleInstance, 		force		; Only one instance of this script may run at a time!
 #NoEnv  							; Recommended for performance and compatibility with future AutoHotkey releases.
 #Warn  							; Enable warnings to assist with detecting common errors.
+SetBatchLines, 		-1			; Full speed; otherwise calculation of samples takes several times longer.
 SetWorkingDir, 		% A_ScriptDir	; Ensures a consistent starting directory.
 
 vWav			:= ""
@@ -58,6 +59,7 @@ F_Sweep(vType, vFreq, vFreqStep)
 	global vWav
 	vPath := A_ScriptDir . "\" . A_Year . A_MM . A_DD . "_" . A_Hour . A_Min . "_WAVgenerator_" . vType . ".wav"
 
+	Critical		;another click or hotkey waits until this file is ready, as all of them share vWav
 	F_WavCreate(vWav, 10000)
 	Loop, 5
 		F_WavTone(vWav, vFreq + (A_Index - 1) * vFreqStep, vType, (A_Index - 1) * 2000, 2000)

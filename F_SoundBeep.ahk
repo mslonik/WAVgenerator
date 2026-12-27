@@ -5,6 +5,7 @@
 #SingleInstance, 		force		; Only one instance of this script may run at a time!
 #NoEnv  							; Recommended for performance and compatibility with future AutoHotkey releases.
 #Warn  							; Enable warnings to assist with detecting common errors.
+SetBatchLines, 		-1			; Full speed; otherwise calculation of samples takes several times longer.
 SetWorkingDir, 		% A_ScriptDir	; Ensures a consistent starting directory.
 
 vDuration 	:= 2000			;[ms]

@@ -5,6 +5,7 @@
 #SingleInstance, 		force		; Only one instance of this script may run at a time!
 #NoEnv  							; Recommended for performance and compatibility with future AutoHotkey releases.
 #Warn  							; Enable warnings to assist with detecting common errors.
+SetBatchLines, 		-1			; Full speed; otherwise calculation of samples takes several times longer.
 SetWorkingDir, 		% A_ScriptDir	; Ensures a consistent starting directory.
 
 vWav			:= ""
@@ -46,6 +47,7 @@ F_ButtonGenWave()
 	Gui, PianoNoteDemo: Submit, NoHide
 	vFreq := F_NoteFreq(vNote)
 	vPath := A_ScriptDir . "\" . F_WavFileName(SubStr(A_ScriptName, 1, -4), vFreq, 1000)
+	Critical		;another click waits until this file is ready, as both share vWav
 	F_WavCreate(vWav, 1000)
 	F_WavTone(vWav, vFreq)
 	if !F_WavSave(vWav, vPath)
