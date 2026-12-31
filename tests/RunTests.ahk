@@ -14,7 +14,10 @@ vPassed := 0, vFailed := 0
 T_Header()
 T_Sizes()
 T_Samples()
+T_Volume()
+T_Load()
 T_Pitch()
+T_Nearest()
 T_Notes()
 T_Keys()
 T_Files()
@@ -105,28 +108,71 @@ T_Sizes()
 T_Samples()
 {
 	oWav := F_WavCreate(1000, 8000)
-	F_WavTone(oWav, 1000)
+	F_WavTone(oWav, 1000, , , , 1)
 	F_Check("sin 0", NumGet(oWav, 58, "Short"), 0)
 	F_Check("sin 90", NumGet(oWav, 62, "Short"), 32767)
 	F_Check("sin 270", NumGet(oWav, 70, "Short"), -32767)
 	F_Check("sin: last sample", NumGet(oWav, 58 + 2 * 7999, "Short"), 0)
-	F_WavTone(oWav, 1000, "tri")
+	F_WavTone(oWav, 1000, "tri", , , 1)
 	F_Check("tri 0", NumGet(oWav, 58, "Short"), -32767)
 	F_Check("tri 180", NumGet(oWav, 66, "Short"), 32767)
-	F_WavTone(oWav, 1000, "sqr")
+	F_WavTone(oWav, 1000, "sqr", , , 1)
 	F_Check("square: first half", NumGet(oWav, 58, "Short") . " " . NumGet(oWav, 64, "Short"), "32767 32767")
 	F_Check("square: second half", NumGet(oWav, 66, "Short") . " " . NumGet(oWav, 72, "Short"), "-32767 -32767")
 	F_CheckThrows("unknown wave", () => F_WavTone(oWav, 1000, "saw"), ValueError)
 	oWav := F_WavCreate(1000, 8000, 8)
-	F_WavTone(oWav, 1000)
+	F_WavTone(oWav, 1000, , , , 1)
 	F_Check("8 bit 0", NumGet(oWav, 58, "UChar"), 128)
 	F_Check("8 bit 90", NumGet(oWav, 60, "UChar"), 255)
 	F_Check("8 bit 270", NumGet(oWav, 64, "UChar"), 1)
 	oWav := F_WavCreate(1000, 8000)
-	F_WavTone(oWav, 1000, "sin", 500, 9999)		;longer than the buffer
+	F_WavTone(oWav, 1000, "sin", 500, 9999, 1)		;longer than the buffer
 	F_Check("nothing before start", NumGet(oWav, 58 + 2 * 3998, "Short"), 0)
 	F_Check("tone from start", NumGet(oWav, 58 + 2 * 4002, "Short"), 32767)
 	F_Check("header is untouched", NumGet(oWav, 54, "UInt"), 16000)
+}
+
+;==================================================
+T_Volume()
+{
+	oWav := F_WavCreate(1000, 8000)
+	F_WavTone(oWav, 1000)
+	F_Check("default volume is one half, as SoundBeep", NumGet(oWav, 62, "Short") . " " . NumGet(oWav, 70, "Short"), "16384 -16384")
+	F_WavTone(oWav, 1000, "sqr", , , 0.25)
+	F_Check("volume 0.25", NumGet(oWav, 58, "Short"), 8192)
+	F_CheckThrows("too loud", () => F_WavTone(oWav, 1000, , , , 1.5), ValueError)
+}
+
+;==================================================
+T_Load()
+{
+	vPath := A_Temp . "\WAVgenerator_test_load.wav"
+	oWav := F_WavCreate(300)
+	F_WavTone(oWav, 440)
+	F_WavSave(oWav, vPath)
+	oRead := F_WavLoad(vPath)
+	F_Check("loaded file is the same", IsObject(oRead) ? (oRead.Size = oWav.Size) . DllCall("msvcrt\memcmp", "Ptr", oRead, "Ptr", oWav, "Ptr", oWav.Size, "Cdecl Int") : "", "10")
+	oFile := FileOpen(vPath, "w")
+	oFile.RawWrite(oWav, 1000)
+	oFile.Close()
+	F_Check("damaged file is refused", F_WavLoad(vPath), "")
+	oFile := FileOpen(vPath, "w")
+	oFile.Write("This is not a sound, but its size is large enough to contain a header.")
+	oFile.Close()
+	F_Check("other file is refused", F_WavLoad(vPath), "")
+	FileDelete(vPath)
+	F_Check("missing file", F_WavLoad(vPath), "")
+}
+
+;==================================================
+T_Nearest()
+{
+	for vPair in [[400, 47], [500, 51], [600, 54], [440, 49], [27, 1], [1, 1], [32767, 88], [4186.009, 88], [452, 49], [454, 50]]		;the border between A4 and A♯4 is 452.9 Hz
+		F_Check("nearest key of " . vPair[1] . " Hz", F_KeyNearest(vPair[1]), vPair[2])
+	F_Check("wrong frequency", F_KeyNearest("x") . F_KeyNearest(0), "00")
+	for vIndex, vNote in F_PianoNotes()
+		if (F_KeyNearest(F_NoteFreq(vNote)) != vIndex)
+			F_Check("nearest key of " . vNote, F_KeyNearest(F_NoteFreq(vNote)), vIndex)
 }
 
 ;==================================================

@@ -1,4 +1,5 @@
-﻿;	Shared functions: create, save and play .wav data. No code is executed when this file is included.
+﻿;	Shared functions: create, save, load and play .wav data. No code is executed when this file is included.
+;	Used by WAVgenerator (https://github.com/mslonik/WAVgenerator) and Hotstrings (https://github.com/mslonik/Hotstrings). Hotstrings contains a copy: change only the file in WAVgenerator.
 ;	Based on work of jeeswg: https://www.autohotkey.com/boards/viewtopic.php?f=6&t=34584&hilit=WAV
 ;	Only mono (1 channel) is supported, 8 or 16 bits per sample.
 
@@ -40,8 +41,9 @@ F_WavCreate(vDuration, vSamplesPerSec := 22050, vBitsPerSample := 16)	;vDuration
 ;==================================================
 ;Writes one tone into oWav prepared by F_WavCreate. By default the tone fills all the samples.
 ;vType: "sin", "tri" (triangle) or "sqr" (square).
+;vVolume: from 0 to 1. Default 0.5 is exactly the volume of the command SoundBeep.
 ;Each sample is calculated from the exact frequency; period is not rounded to a whole number of samples, so the pitch is right.
-F_WavTone(oWav, vFreq, vType := "sin", vStartMs := 0, vLengthMs := 0)
+F_WavTone(oWav, vFreq, vType := "sin", vStartMs := 0, vLengthMs := 0, vVolume := 0.5)
 {
 	vSamplesPerSec	:= NumGet(oWav, 24, "UInt")
 	vBits			:= NumGet(oWav, 34, "UShort")
@@ -50,6 +52,8 @@ F_WavTone(oWav, vFreq, vType := "sin", vStartMs := 0, vLengthMs := 0)
 		throw ValueError("Unknown type of wave.", , vType)
 	if (vFreq * 2 >= vSamplesPerSec)
 		throw ValueError("Sampling rate must be more than 2 times higher than the frequency.", , vFreq)
+	if (vVolume < 0 or vVolume > 1)
+		throw ValueError("Volume must be from 0 to 1.", , vVolume)
 	vFirst		:= Round(vSamplesPerSec * vStartMs / 1000)
 	vCount		:= vLengthMs ? Round(vSamplesPerSec * vLengthMs / 1000) : vSamples - vFirst
 	vCount		:= Max(0, Min(vCount, vSamples - vFirst))
@@ -64,6 +68,7 @@ F_WavTone(oWav, vFreq, vType := "sin", vStartMs := 0, vLengthMs := 0)
 			vValue := vPhase < 0.5 ? 1 : -1
 		else
 			vValue := Sin(vPhase * 6.283185307179586)
+		vValue *= vVolume
 		vLeft := vCount - A_Index
 		if (vLeft < vFade)
 			vValue *= vLeft / vFade
@@ -84,11 +89,25 @@ F_WavSave(oWav, vPath)
 }
 
 ;==================================================
+;Loads .wav file of any origin to memory, so it can be played by F_WavPlay. Returns "" if there is no such file or it is damaged.
+F_WavLoad(vPath)
+{
+	try
+		oWav := FileRead(vPath, "RAW")
+	catch
+		return ""
+	if (oWav.Size < 44) or (StrGet(oWav.Ptr, 4, "CP0") != "RIFF") or (StrGet(oWav.Ptr + 8, 4, "CP0") != "WAVE") or (NumGet(oWav, 4, "UInt") + 8 > oWav.Size)
+		return ""
+	return oWav
+}
+
+;==================================================
 ;Plays from memory. If vWait is false, returns at once; the next call stops the previous sound.
-F_WavPlay(oWav, vWait := false)
+;vSystem: true = volume is set by the slider "System sounds" of Windows, as for SoundBeep; false = by the slider of the script.
+F_WavPlay(oWav, vWait := false, vSystem := false)
 {
 	static oPlaying := ""		;keeps the data in memory as long as it is played
-	DllCall("winmm\PlaySoundW", "Ptr", oWav, "Ptr", 0, "UInt", vWait ? 0x6 : 0x7)	;SND_MEMORY | SND_NODEFAULT (| SND_ASYNC)
+	DllCall("winmm\PlaySoundW", "Ptr", oWav, "Ptr", 0, "UInt", (vWait ? 0x6 : 0x7) | (vSystem ? 0x200000 : 0))	;SND_MEMORY | SND_NODEFAULT (| SND_ASYNC) (| SND_SYSTEM)
 	oPlaying := oWav
 }
 

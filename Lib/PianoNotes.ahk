@@ -1,5 +1,6 @@
 ﻿;	List of 88 piano keys: key no. left-to-right, note name, frequency in [Hz].
 ;	Source: https://en.wikipedia.org/wiki/Piano_key_frequencies. The same data is in 20240202_Piano.csv.
+;	Used also by Hotstrings (https://github.com/mslonik/Hotstrings), which contains a copy: change only the file in WAVgenerator.
 ;	Please remember to save this file as UTF-8.
 
 #Requires AutoHotkey v2.0
@@ -147,6 +148,15 @@ F_KeyByFreq(vFreq)
 			if (Number(F_NoteFreq(vNote)) = Number(vFreq))		;as numbers, because texts "880" and "880.0000" are different
 				return vIndex
 	return 0
+}
+
+;==================================================
+;Returns piano key no. which is the nearest one for the ear, e.g. 400 Hz -> 47 (G4, 392 Hz), or 0 if vFreq is not a frequency
+F_KeyNearest(vFreq)
+{
+	if !IsNumber(vFreq) or (vFreq <= 0)
+		return 0
+	return Max(1, Min(88, Round(49 + 12 * Log(vFreq / 440) / Log(2))))		;key 49 = A4 = 440 Hz, 12 keys = 1 octave = twice the frequency
 }
 
 ;==================================================

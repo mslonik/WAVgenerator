@@ -16,7 +16,7 @@ The last version for AutoHotkey 1.1 is available under the tag `v1.1.0`.
 | `WAVgenerator.ahk` | Main script: piano keyboard which plays tones and saves them as `.wav` files. See [WAVgenerator window](#wavgenerator-window). |
 | `ToneDemo.ahk` | Small window which creates and plays a 10 s `.wav` file: 5 triangle tones (`q`) or 5 sine tones (`w`). `e` exits. The keys work only when the window is active. |
 | `F_SoundBeep.ahk` | Shortest example: creates and plays one tone. Edit the duration and frequency at the top of the file. |
-| `Lib/WAVlib.ahk` | Shared functions: create, save and play `.wav` data. |
+| `Lib/WAVlib.ahk` | Shared functions: create, save, load and play `.wav` data. |
 | `Lib/PianoNotes.ahk` | List of the 88 piano keys with their names and frequencies. |
 | `Images/WAVgenerator.png` | Screenshot used in this file. |
 | `Icons/MusicalNote.ico` | Icon of `WAVgenerator.ahk`. Its license is in `Icons/LICENSE.txt`. |
@@ -57,7 +57,11 @@ The digit in the note name is the octave: `C4` is middle C, and `A4` (440 Hz) is
 
 ## Format of the created files
 
-PCM, 22 050 Hz (44 100 Hz for tones above 10 kHz and for triangle and square waves made by `WAVgenerator.ahk`), 16 bit, mono, with a 58-byte header. `F_WavCreate` also accepts other sampling rates and 8 bits per sample. Stereo is not supported.
+PCM, 22 050 Hz (44 100 Hz for tones above 10 kHz and for triangle and square waves made by `WAVgenerator.ahk`), 16 bit, mono, with a 58-byte header. The volume is one half of the maximum, exactly as for the AutoHotkey command `SoundBeep`. `F_WavCreate` also accepts other sampling rates and 8 bits per sample. Stereo is not supported.
+
+## Use in other projects
+
+Files from the folder `Lib` do not depend on the rest of the project. [Hotstrings](https://github.com/mslonik/Hotstrings) uses a copy of both for its sounds. Changes are made here and then copied.
 
 ## Tests
 
